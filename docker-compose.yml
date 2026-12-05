@@ -1,0 +1,8 @@
+  services:
+    activemq:
+      image: apache/activemq:5.18.7
+      container_name: louagelive-activemq
+      ports:
+        - "61616:61616"   # OpenWire (JMS)
+        - "8161:8161"     # console web d'administration
+      restart: unless-stopped
