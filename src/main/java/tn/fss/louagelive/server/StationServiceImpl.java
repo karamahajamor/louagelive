@@ -153,6 +153,7 @@ public class StationServiceImpl extends UnicastRemoteObject implements StationSe
         Louage l = louagesParId.get(id);
         l.setEtat(EtatLouage.EN_ROUTE);
         l.setDernierSignal(System.currentTimeMillis());
+        planificateur.schedule(() -> arriveeAutomatique(id), 120, TimeUnit.SECONDS);
         jms.publierEvenement(l, "DEPART", id + " a quitté la station de Sfax.");
         panneau.afficher(l);
         for (Louage suivant : louagesParTrajet.get(l.getTrajet())) {
@@ -162,6 +163,17 @@ public class StationServiceImpl extends UnicastRemoteObject implements StationSe
                 break;
             }
         }
+    }
+    /** Si aucun GPS n'a signalé l'arrivée au bout de 2 min, le louage est considéré arrivé. */
+    private synchronized void arriveeAutomatique(String id) {
+        Louage l = louagesParId.get(id);
+        if (l.getEtat() != EtatLouage.EN_ROUTE) return;          // déjà arrivé grâce au GPS
+        Ville destination = Ville.arrivee(l.getTrajet());
+        l.setPosition(destination.lat, destination.lon);
+        l.setEtat(EtatLouage.ARRIVE);
+        jms.publierEvenement(l, "ARRIVEE", id + " est arrivé à " + destination + " (sans GPS)");
+        panneau.afficher(l);
+        planificateur.schedule(() -> recycler(id), 20, TimeUnit.SECONDS);
     }
 
     private synchronized void expirer(String reservationId) {
