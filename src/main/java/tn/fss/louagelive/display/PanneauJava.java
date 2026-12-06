@@ -30,6 +30,9 @@ public class PanneauJava extends PanneauPOA {
         Properties props = new Properties();
         props.put("org.omg.CORBA.ORBInitialHost", Config.HOST);
         props.put("org.omg.CORBA.ORBInitialPort", Config.CORBA_PORT);
+        props.put("org.omg.CORBA.ORBInitialHost", Config.HOST);
+        props.put("org.omg.CORBA.ORBInitialPort", Config.CORBA_PORT);
+        props.put("com.sun.CORBA.ORBServerHost", Config.HOST);   // ← ajouter
         ORB orb = ORB.init(args, props);
 
         POA racine = POAHelper.narrow(orb.resolve_initial_references("RootPOA"));

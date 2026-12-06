@@ -24,6 +24,9 @@ public class PanneauNotifier {
         Properties props = new Properties();
         props.put("org.omg.CORBA.ORBInitialHost", Config.HOST);
         props.put("org.omg.CORBA.ORBInitialPort", Config.CORBA_PORT);
+        props.put("org.omg.CORBA.ORBInitialHost", Config.HOST);
+        props.put("org.omg.CORBA.ORBInitialPort", Config.CORBA_PORT);
+        props.put("com.sun.CORBA.ORBServerHost", Config.HOST);   // ← ajouter
         orb = ORB.init(args, props);
         connecter();
     }
