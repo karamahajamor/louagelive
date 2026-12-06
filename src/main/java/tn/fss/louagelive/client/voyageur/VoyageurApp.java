@@ -6,9 +6,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.stage.Stage;
 import tn.fss.louagelive.client.jms.JmsAbonne;
 import tn.fss.louagelive.client.tcp.ChatClient;
@@ -18,6 +16,7 @@ import javax.jms.JMSException;
 import javax.jms.MapMessage;
 import javax.jms.Message;
 import java.io.IOException;
+import java.net.URL;
 import java.rmi.registry.LocateRegistry;
 import java.time.LocalTime;
 import java.util.List;
@@ -41,12 +40,13 @@ public class VoyageurApp extends Application {
 
     private final TextField nomField = new TextField();
     private final ComboBox<String> trajetBox = new ComboBox<>();
-    private final VBox louagesBox = new VBox(8);
+    private final VBox louagesBox = new VBox(10);
     private final Label attenteLabel = new Label("Choisissez un trajet");
     private final ListView<String> notifications = new ListView<>();
     private final TextArea chatArea = new TextArea();
     private final TextField chatField = new TextField();
-    private final CarteCanvas carte = new CarteCanvas(320, 260);
+    private final CarteCanvas carte = new CarteCanvas(340, 260);
+
     public static void main(String[] args) { launch(args); }
 
     @Override
@@ -61,46 +61,91 @@ public class VoyageurApp extends Application {
             return;
         }
         trajetBox.getSelectionModel().selectFirst();
+
+        // ---------- En-tête ----------
+        Label titre1 = new Label("Louage");
+        titre1.getStyleClass().add("app-title");
+        Label titre2 = new Label("Live");
+        titre2.getStyleClass().add("app-title-accent");
+        Label sousTitre = new Label("Réservez votre place, suivez votre louage en direct");
+        sousTitre.getStyleClass().add("app-sub");
+        HBox titre = new HBox(0, titre1, titre2);
+        VBox blocTitre = new VBox(2, titre, sousTitre);
+
         nomField.setPromptText("Votre nom");
-
+        nomField.setPrefWidth(160);
         Button suivreBtn = new Button("Suivre ce trajet");
+        suivreBtn.getStyleClass().add("btn-primary");
         suivreBtn.setOnAction(e -> suivreTrajet());
-        HBox haut = new HBox(10, new Label("Nom :"), nomField, new Label("Trajet :"), trajetBox, suivreBtn);
-        haut.setAlignment(Pos.CENTER_LEFT);
-        haut.setPadding(new Insets(10));
+        Label lNom = new Label("Nom");
+        lNom.getStyleClass().add("form-label");
+        Label lTrajet = new Label("Trajet");
+        lTrajet.getStyleClass().add("form-label");
+        HBox formulaire = new HBox(10, lNom, nomField, lTrajet, trajetBox, suivreBtn);
+        formulaire.setAlignment(Pos.CENTER_RIGHT);
 
+        Region espace = new Region();
+        HBox.setHgrow(espace, Priority.ALWAYS);
+        HBox entete = new HBox(16, blocTitre, espace, formulaire);
+        entete.setAlignment(Pos.CENTER_LEFT);
+        entete.getStyleClass().add("header");
+
+        // ---------- Colonne des louages ----------
         Button reserverBtn = new Button("Réserver une place");
+        reserverBtn.getStyleClass().add("btn-primary");
         Button presentBtn = new Button("Je suis à la station");
+        presentBtn.getStyleClass().add("btn-ok");
         Button annulerBtn = new Button("Annuler");
+        annulerBtn.getStyleClass().add("btn-ghost");
         reserverBtn.setOnAction(e -> reserver());
         presentBtn.setOnAction(e -> confirmerPresence());
         annulerBtn.setOnAction(e -> annuler());
-        attenteLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
-        VBox gauche = new VBox(10, new Label("Louages en station"), louagesBox, attenteLabel,
-                new HBox(8, reserverBtn, presentBtn, annulerBtn));
-        gauche.setPadding(new Insets(10));
+        attenteLabel.getStyleClass().add("attente");
 
-        notifications.setPrefHeight(220);
-        VBox droite = new VBox(8, new Label("Carte"), carte, new Label("Notifications"), notifications);
-        droite.setPadding(new Insets(10));
+        VBox gauche = new VBox(12, section("LOUAGES EN STATION"), louagesBox, attenteLabel,
+                new HBox(10, reserverBtn, presentBtn, annulerBtn));
+        gauche.getStyleClass().add("panel");
 
+        // ---------- Colonne carte + notifications ----------
+        notifications.getStyleClass().add("notifs");
+        notifications.setPrefHeight(200);
+        VBox droite = new VBox(10, section("CARTE EN DIRECT"), carte, section("NOTIFICATIONS"), notifications);
+        droite.getStyleClass().add("panel");
+        droite.setPrefWidth(372);
+
+        // ---------- Chat ----------
         chatArea.setEditable(false);
-        chatArea.setPrefRowCount(6);
+        chatArea.setPrefRowCount(5);
+        chatArea.setWrapText(true);
         chatField.setPromptText("Message au chauffeur et aux passagers... (Entrée pour envoyer)");
         chatField.setOnAction(e -> {
             if (chat != null) { chat.envoyer(chatField.getText()); chatField.clear(); }
         });
-        VBox bas = new VBox(6, new Label("Chat du louage"), chatArea, chatField);
-        bas.setPadding(new Insets(10));
+        VBox bas = new VBox(8, section("CHAT DU LOUAGE"), chatArea, chatField);
+        bas.getStyleClass().add("panel");
+
+        // ---------- Assemblage ----------
+        HBox milieu = new HBox(14, gauche, droite);
+        HBox.setHgrow(gauche, Priority.ALWAYS);
+        VBox contenu = new VBox(14, milieu, bas);
+        contenu.setPadding(new Insets(14));
 
         BorderPane racine = new BorderPane();
-        racine.setTop(haut);
-        racine.setCenter(gauche);
-        racine.setRight(droite);
-        racine.setBottom(bas);
-        stage.setScene(new Scene(racine, 900, 780));
+        racine.setTop(entete);
+        racine.setCenter(contenu);
+
+        Scene scene = new Scene(racine, 1020, 820);
+        URL css = getClass().getResource("/louagelive.css");
+        if (css != null) scene.getStylesheets().add(css.toExternalForm());
+        stage.setScene(scene);
         stage.setTitle("LouageLive - Voyageur");
         stage.show();
+    }
+
+    private Label section(String texte) {
+        Label l = new Label(texte);
+        l.getStyleClass().add("section-title");
+        return l;
     }
 
     // ---------- Abonnements JMS ----------
@@ -172,16 +217,38 @@ public class VoyageurApp extends Application {
     private void afficherLouages(List<Louage> louages) {
         louagesBox.getChildren().clear();
         for (Louage l : louages) {
+            String cle = l.getEtat().name().toLowerCase();
             int occupees = Louage.CAPACITE - l.placesRestantes();
+
+            Label titre = new Label(l.getId() + "  ·  " + l.getChauffeur());
+            titre.getStyleClass().add("fiche-titre");
+            Label badge = new Label(libelle(l.getEtat()));
+            badge.getStyleClass().addAll("badge", "badge-" + cle);
+            Region esp = new Region();
+            HBox.setHgrow(esp, Priority.ALWAYS);
+            HBox ligne = new HBox(8, titre, esp, badge);
+            ligne.setAlignment(Pos.CENTER_LEFT);
+
             ProgressBar barre = new ProgressBar(occupees / (double) Louage.CAPACITE);
-            barre.setPrefWidth(260);
-            VBox fiche = new VBox(4,
-                    new Label(l.getId() + "  ·  " + l.getMatricule() + "  ·  " + l.getChauffeur()),
-                    barre,
-                    new Label(occupees + "/" + Louage.CAPACITE + " places  ·  " + l.getEtat()));
-            fiche.setPadding(new Insets(8));
-            fiche.setStyle("-fx-background-color: " + couleur(l.getEtat()) + "; -fx-background-radius: 8;");
+            barre.setMaxWidth(Double.MAX_VALUE);
+            barre.getStyleClass().add("bar-" + cle);
+
+            Label sous = new Label(l.getMatricule() + "     " + occupees + " / " + Louage.CAPACITE + " places");
+            sous.getStyleClass().add("fiche-sub");
+
+            VBox fiche = new VBox(7, ligne, barre, sous);
+            fiche.getStyleClass().addAll("fiche", "etat-" + cle);
             louagesBox.getChildren().add(fiche);
+        }
+    }
+
+    private String libelle(EtatLouage e) {
+        switch (e) {
+            case EN_REMPLISSAGE: return "EN REMPLISSAGE";
+            case COMPLET:        return "COMPLET";
+            case EN_ROUTE:       return "EN ROUTE";
+            case ARRIVE:         return "ARRIVÉ";
+            default:             return "EN ATTENTE";
         }
     }
 
@@ -202,17 +269,8 @@ public class VoyageurApp extends Application {
 
     // ---------- Utilitaires ----------
 
-    private String couleur(EtatLouage e) {
-        switch (e) {
-            case EN_REMPLISSAGE: return "#D5F5E3";
-            case COMPLET:        return "#FDEBD0";
-            case EN_ROUTE:       return "#D6EAF8";
-            default:             return "#F2F3F4";
-        }
-    }
-
     private void notifier(String texte) {
-        notifications.getItems().add(0, LocalTime.now().withNano(0) + "  " + texte);
+        notifications.getItems().add(0, LocalTime.now().withNano(0) + "   " + texte);
     }
 
     /** Exécute un appel RMI hors du thread JavaFX, puis affiche le résultat dans le thread JavaFX. */

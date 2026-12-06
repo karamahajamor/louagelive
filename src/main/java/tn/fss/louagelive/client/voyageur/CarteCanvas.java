@@ -4,6 +4,7 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 import tn.fss.louagelive.common.Ville;
 
 import java.util.HashMap;
@@ -30,27 +31,39 @@ public class CarteCanvas extends Canvas {
 
     private void dessiner() {
         GraphicsContext g = getGraphicsContext2D();
-        g.setFill(Color.web("#EAF2F8"));
-        g.fillRect(0, 0, getWidth(), getHeight());
-        g.setStroke(Color.web("#B0BEC5"));
-        g.setLineWidth(2);
+        g.clearRect(0, 0, getWidth(), getHeight());
+        g.setFill(Color.web("#0F1B26"));
+        g.fillRoundRect(0, 0, getWidth(), getHeight(), 20, 20);
+
+        // routes depuis Sfax
+        g.setStroke(Color.web("#2E4A60"));
+        g.setLineWidth(4);
         for (Ville v : new Ville[]{Ville.TUNIS, Ville.SOUSSE, Ville.GABES}) {
             g.strokeLine(x(Ville.SFAX.lon), y(Ville.SFAX.lat), x(v.lon), y(v.lat));
         }
-        g.setFont(Font.font(13));
+
+        // villes
+        g.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
         for (Ville v : Ville.values()) {
-            g.setFill(Color.web("#37474F"));
-            g.fillOval(x(v.lon) - 5, y(v.lat) - 5, 10, 10);
-            g.fillText(v.name(), x(v.lon) + 8, y(v.lat) + 4);
+            boolean sfax = v == Ville.SFAX;
+            g.setFill(sfax ? Color.web("#E3A72F") : Color.web("#BCC8D2"));
+            double r = sfax ? 7 : 5;
+            g.fillOval(x(v.lon) - r, y(v.lat) - r, 2 * r, 2 * r);
+            g.fillText(v.name(), x(v.lon) + 10, y(v.lat) + 4);
         }
+
+        // louages en route
         for (Map.Entry<String, double[]> e : positions.entrySet()) {
             String etat = etats.get(e.getKey());
-            if (!"EN_ROUTE".equals(etat) && !"ARRIVE".equals(etat)) continue;   // seuls les louages partis
+            if (!"EN_ROUTE".equals(etat) && !"ARRIVE".equals(etat)) continue;
             double px = x(e.getValue()[1]), py = y(e.getValue()[0]);
-            g.setFill("EN_ROUTE".equals(etat) ? Color.web("#E67E22") : Color.web("#27AE60"));
-            g.fillRoundRect(px - 7, py - 7, 14, 14, 4, 4);
-            g.setFill(Color.BLACK);
-            g.fillText(e.getKey(), px + 10, py - 6);
+            Color c = "EN_ROUTE".equals(etat) ? Color.web("#E3A72F") : Color.web("#2ECC71");
+            g.setFill(c.deriveColor(0, 1, 1, 0.25));
+            g.fillOval(px - 14, py - 14, 28, 28);          // halo
+            g.setFill(c);
+            g.fillOval(px - 7, py - 7, 14, 14);
+            g.setFill(Color.web("#F6F3EC"));
+            g.fillText(e.getKey(), px + 14, py - 8);
         }
     }
 }
